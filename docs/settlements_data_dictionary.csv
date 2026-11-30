@@ -4,7 +4,7 @@ Administrative & Location,Region,Administrative level 1 of belonging
 Administrative & Location,District,Administrative level 2 of belonging
 Administrative & Location,Commune,Administrative level 3 of belonging
 Administrative & Location,Fokontany,Administrative level 4 of belonging
-Population & Demographics,Population,Number of people iving within the settlement boundary
+Population & Demographics,Population,Number of people living within the settlement boundary
 Population & Demographics,Population density,Population density in people [pp/km²]
 Population & Demographics,Population within 20 km,Number of people living within a 20 km radius
 Electrification,Distance from MV power lines,Distance from the nearest Medium-Voltage power lines [km]
@@ -31,19 +31,19 @@ Physical Geography & Climate,Solar PV Output (kWh/year per installeld kW),Expect
 Water & Cropland,Cropland percentage of Influence area,Percentage of the defined influence area around the settlement classified as cropland [%]
 Water & Cropland,Permanent water area (ha) within 10 km,Total area of permanent surface water within 10 km of the settlement [ha]
 Water & Cropland,Distance from coastlines,Distance from the settlement to the nearest coastline [km]
-Market Accessibility,Travel time airports,Estimated travel time from the settlement to the nearest airport [hours]
-Market Accessibility,Travel time ports,Estimated travel time from the settlement to the nearest port [hours]
-Market Accessibility,Travel time cities,Estimated travel time from the settlement to the nearest main city [hours]
-Market Accessibility,Travel time capital,Estimated travel time from the settlement to the capital city [hours]
-Market Accessibility,Travel time railway stations,Estimated travel time from the settlement to the nearest railway station [hours]
-Market Accessibility,Export Market Accessibility,"Composite indicator of market accessibility to export markets. Weighted average of travel times to airports,ports, railway stations and capital city (0=lowest, 1=highest)"
-Market Accessibility,National Market Accessibility,"Composite indicator of market accessibility to export markets. Weighted average of travel times to capital city, nearest cities, airports,ports, railway stations, and nearby population (0=lowest, 1=highest)"
-Market Accessibility,Fresh Markets Accessibility,"Composite indicator of market accessibility to export markets. Weighted average of travel times to capital city, nearest cities, airports,ports, railway stations (0=lowest, 1=highest)"
-Agricultural Cooling Potential,Farming Activity,"Composite indicator of farming activity. Weighted average of nearby population, travel times to capital city, nearest cities, airports,ports, railway stations (0=lowest, 1=highest)"
-Agricultural Cooling Potential,Ag Cooling Potential Export Market,"Composite indicator of cooling potential for agricultural products destined for export markets (0=lowest, 1=highest)"
-Agricultural Cooling Potential,Ag Cooling Potential National Market,"Composite indicator of cooling potential for agricultural products destined for national distribution (0=lowest, 1=highest)"
-Agricultural Cooling Potential,Ag Cooling Potential Fresh Markets,"Composite indicator of cooling potential for agricultural products destined for local fresh markets (0=lowest, 1=highest)"
-Agricultural Cooling Potential,Ag Cooling Potential ALL Markets,"Composite indicator of cooling potential for agricultural products across all destination markets (0=lowest, 1=highest)"
+Market Connectivity,Travel time airports,Estimated travel time from the settlement to the nearest airport [hours]
+Market Connectivity,Travel time ports,Estimated travel time from the settlement to the nearest port [hours]
+Market Connectivity,Travel time cities,Estimated travel time from the settlement to the nearest main city [hours]
+Market Connectivity,Travel time capital,Estimated travel time from the settlement to the capital city [hours]
+Market Connectivity,Travel time railway stations,Estimated travel time from the settlement to the nearest railway station [hours]
+Market Connectivity,Export Market Accessibility,"Export Market Connectivity Index. Weighted average of inverted, min-max normalised travel times to airports (25%), ports (25%), railway stations (25%) and the capital city (25%); squared to reduce skewness and rescaled (0=lowest, 1=highest)"
+Market Connectivity,National Market Accessibility,"National Market Connectivity Index. Weighted average of inverted, min-max normalised travel times to the capital city (30%), nearest major city (30%), airports (10%), ports (10%) and railway stations (10%), and population within 20 km (winsorised at the top 10%) (10%); squared to reduce skewness and rescaled (0=lowest, 1=highest)"
+Market Connectivity,Fresh Markets Accessibility,"Fresh Markets Connectivity Index. Weighted average of the inverted, min-max normalised travel time to the nearest major city (20%) and population within 20 km (winsorised at the top 10%) (80%) (0=lowest, 1=highest)"
+Post-Harvest Cooling Potential,Farming Activity,"Farming Activity Index. Weighted average of cropland area (50%) and cropland percentage of the influence area (50%), both min-max normalised (0=lowest, 1=highest)"
+Post-Harvest Cooling Potential,Ag Cooling Potential Export Market,"Post-Harvest Cooling Potential Index (PHCPI) for agricultural products destined for export markets. Weighted average of the Farming Activity Index (40%), the Export Market Connectivity Index (40%) and mean annual temperature (20%, warmer = higher), rescaled (0=lowest, 1=highest)"
+Post-Harvest Cooling Potential,Ag Cooling Potential National Market,"Post-Harvest Cooling Potential Index (PHCPI) for agricultural products destined for national distribution. Weighted average of the Farming Activity Index (40%), the National Market Connectivity Index (40%) and mean annual temperature (20%, warmer = higher), rescaled (0=lowest, 1=highest)"
+Post-Harvest Cooling Potential,Ag Cooling Potential Fresh Markets,"Post-Harvest Cooling Potential Index (PHCPI) for agricultural products destined for local fresh markets. Weighted average of the Farming Activity Index (40%), the Fresh Markets Connectivity Index (40%) and mean annual temperature (20%, warmer = higher), rescaled (0=lowest, 1=highest)"
+Post-Harvest Cooling Potential,Ag Cooling Potential ALL Markets,"Post-Harvest Cooling Potential Index (PHCPI) across all destination markets: equal-weight average (1/3 each) of the export, national and fresh market PHCPIs, rescaled (0=lowest, 1=highest)"
 Agriculture Production,Banana production,Banana production associated with the settlement influence area [tonnes/year]
 Agriculture Production,Cassava production,Cassava production associated with the settlement influence area [tonnes/year]
 Agriculture Production,Citrus production,Citrus production associated with the settlement influence area [tonnes/year]
@@ -55,10 +55,16 @@ Agriculture Production,Potato production,Potato production associated with the s
 Agriculture Production,Sweet Potato production,Sweet potato production associated with the settlement influence area [tonnes/year]
 Agriculture Production,Temperate Fruit production,Temperate fruit production associated with the settlement influence area [tonnes/year]
 Agriculture Production,Tomato production,Tomato production associated with the settlement influence area [tonnes/year]
-Fishing Cooling Potential,Fishing Activity (Highest type),"Composite indicator of fishing activity, taken as the higher of the marine and inland sub-indices (0=lowest, 1=highest)."
-Fishing Cooling Potential,Fishing type,Fishing modality (marine or inland)
-Fishing Cooling Potential,Fish Cooling Potential Export Market,"Composite indicator of cooling/ice making potential for fish products destined for export markets (0=lowest, 1=highest)"
-Fishing Cooling Potential,Fish Cooling Potential National Market,"Composite indicator of cooling/ice making potential for fish products destined for national distribution (0=lowest, 1=highest)"
-Fishing Cooling Potential,Fish Cooling Potential Fresh Markets,"Composite indicator of cooling/ice making potential for fish products destined for local fresh markets (0=lowest, 1=highest)"
-Fishing Cooling Potential,Fish Cooling Potential ALL Markets,"Composite indicator of cooling/ice making potential for fish products across all destination markets (0=lowest, 1=highest)"
+Fish Cooling Potential,Fishing Activity (Highest type),"Fishing Activity Index. The higher of the Marine and Inland Fishing Activity Indices, rescaled; empty where there is no fishing activity (0=lowest, 1=highest)"
+Fish Cooling Potential,Fishing type,"Predominant fishing modality (marine or inland), based on whichever activity sub-index scores higher"
+Fish Cooling Potential,Fish Cooling Potential Export Market,"Fish Cooling Potential Index (FCPI): cooling/ice-making potential for fish products destined for export markets. Weighted average of the Fishing Activity Index (40%), the Export Market Connectivity Index (40%) and mean annual temperature (20%, warmer = higher), rescaled. Empty where there is no fishing activity (0=lowest, 1=highest)"
+Fish Cooling Potential,Fish Cooling Potential National Market,"Fish Cooling Potential Index (FCPI): cooling/ice-making potential for fish products destined for national distribution. Weighted average of the Fishing Activity Index (40%), the National Market Connectivity Index (40%) and mean annual temperature (20%, warmer = higher), rescaled. Empty where there is no fishing activity (0=lowest, 1=highest)"
+Fish Cooling Potential,Fish Cooling Potential Fresh Markets,"Fish Cooling Potential Index (FCPI): cooling/ice-making potential for fish products destined for local fresh markets. Weighted average of the Fishing Activity Index (40%), the Fresh Markets Connectivity Index (40%) and mean annual temperature (20%, warmer = higher), rescaled. Empty where there is no fishing activity (0=lowest, 1=highest)"
+Fish Cooling Potential,Fish Cooling Potential ALL Markets,"Fish Cooling Potential Index (FCPI) across all destination markets: equal-weight average (1/3 each) of the export, national and fresh market FCPIs, rescaled. Empty where there is no fishing activity (0=lowest, 1=highest)"
 Geometry,geometry,Geometric representation of the settlement boundaries
+Market Connectivity,Export Market Accessibility - class,"Export Market Connectivity Index grouped into quartile classes (Low, Medium, High, Very High)"
+Market Connectivity,National Market Accessibility - class,"National Market Connectivity Index grouped into quartile classes (Low, Medium, High, Very High)"
+Market Connectivity,Fresh Markets Accessibility - class,"Fresh Markets Connectivity Index grouped into quartile classes (Low, Medium, High, Very High)"
+Post-Harvest Cooling Potential,Ag Cooling Potential ALL Markets - class,"Post-Harvest Cooling Potential Index (PHCPI) – All Markets grouped into quartile classes (Low, Medium, High, Very High)"
+Fish Cooling Potential,Fish Cooling Potential ALL Markets - class,"Fish Cooling Potential Index (FCPI) – All Markets grouped into quartile classes (Low, Medium, High, Very High); settlements without a score are 'No Identified Potential'"
+Cooling Potential,Cooling_potential,"Overall cooling potential class: the higher of the PHCPI and FCPI All Markets classes. Not the methodology's Cooling Potential Index (CPI), which averages the sub-indices"

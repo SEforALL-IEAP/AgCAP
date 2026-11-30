@@ -81,6 +81,11 @@ def load_column_translations(country_code='MDG'):
 
     Each country has its own column translation file: translations/columns_{country_code}.csv
     This allows different datasets to have different column names without conflicts.
+
+    The 'en' column is the column name as it appears in the data (the key everything else
+    uses: filters, saved sessions, saved indices, published datasets). The optional
+    'label_en' column overrides the English *display* name without renaming the data column,
+    e.g. to align labels with the published methodology's index names.
     """
     global COLUMN_TRANSLATIONS
 
@@ -99,13 +104,15 @@ def load_column_translations(country_code='MDG'):
             reader = csv.DictReader(f)
             for row in reader:
                 en_col = row['en']
-                # Fallback to English if translation is empty
+                # English display label defaults to the data column name
+                en_label = (row.get('label_en') or '').strip() or en_col
+                # Fallback to the English label if translation is empty
                 fr_col = (row.get('fr') or '').strip()
                 pt_col = (row.get('pt') or '').strip()
 
-                COLUMN_TRANSLATIONS[country_code]['en'][en_col] = en_col
-                COLUMN_TRANSLATIONS[country_code]['fr'][en_col] = fr_col if fr_col else en_col
-                COLUMN_TRANSLATIONS[country_code]['pt'][en_col] = pt_col if pt_col else en_col
+                COLUMN_TRANSLATIONS[country_code]['en'][en_col] = en_label
+                COLUMN_TRANSLATIONS[country_code]['fr'][en_col] = fr_col if fr_col else en_label
+                COLUMN_TRANSLATIONS[country_code]['pt'][en_col] = pt_col if pt_col else en_label
 
 
 def t(key, lang='en', **kwargs):
@@ -151,16 +158,17 @@ def get_column_translation(col_name, lang='en', country_code='MDG'):
     Get translated column name for a specific country dataset
 
     Args:
-        col_name: Original column name (English)
+        col_name: Data column name (the 'en' key in columns_{country}.csv)
         lang: Language code ('en', 'fr', or 'pt')
         country_code: 3-letter country code ('MDG', 'MOZ', etc.)
 
     Returns:
-        Translated column name or original if translation missing
+        Display label for the column (for 'en', the 'label_en' override if set),
+        or the column name itself if no translation exists
 
     Examples:
-        get_column_translation('Ag Cooling Demand Export Market', 'fr', 'MDG')
-        → 'Demande Refroid. Agri. Marché Export'
+        get_column_translation('Ag Cooling Potential Export Market', 'en', 'MDG')
+        → 'Post-Harvest Cooling Potential Index (PHCPI) – Export Market'
 
         get_column_translation('Cashew Nut production', 'pt', 'MOZ')
         → 'Produção de Castanha de Caju'
@@ -168,9 +176,6 @@ def get_column_translation(col_name, lang='en', country_code='MDG'):
     # Validate language
     if lang not in ['en', 'fr', 'pt']:
         lang = 'en'
-
-    if lang == 'en':
-        return col_name
 
     # Return translated column name or fallback to original column name
     if country_code not in COLUMN_TRANSLATIONS:
@@ -184,7 +189,8 @@ def get_spider_label_patterns(lang='en'):
     Get patterns to strip from column names for spider chart labels
 
     These patterns are used to clean column names for display on polar axis labels.
-    For example: 'Ag Cooling Potential Export Market' → 'Export Market'
+    For example: 'Post-Harvest Cooling Potential Index (PHCPI) – Export Market' → 'Export Market'
+    Must match the display labels of the AG_METRICS / FISH_METRICS columns in columns_*.csv.
 
     Args:
         lang: Language code ('en', 'fr', or 'pt')
@@ -194,23 +200,23 @@ def get_spider_label_patterns(lang='en'):
     """
     if lang == 'fr':
         return {
-            'ag': 'Potentiel Refroid. Agri. ',
-            'fish': 'Potentiel Refroid. Pêche ',
+            'ag': 'Indice de potentiel de refroidissement post-récolte (PHCPI) – ',
+            'fish': 'Indice de potentiel de refroidissement du poisson (FCPI) – ',
             'prod_prefix': 'Production de ',
             'prod_suffix': ''
         }
     elif lang == 'pt':
         # Portuguese patterns
         return {
-            'ag': 'Potencial Refrigeração Agri. ',
-            'fish': 'Potencial Refrigeração Pesca ',
+            'ag': 'Índice de Potencial de Refrigeração Pós-Colheita (PHCPI) – ',
+            'fish': 'Índice de Potencial de Refrigeração de Pescado (FCPI) – ',
             'prod_prefix': 'Produção de ',
             'prod_suffix': ''
         }
     else:
         return {
-            'ag': 'Ag Cooling Potential ',
-            'fish': 'Fish Cooling Potential ',
+            'ag': 'Post-Harvest Cooling Potential Index (PHCPI) – ',
+            'fish': 'Fish Cooling Potential Index (FCPI) – ',
             'prod_prefix': '',
             'prod_suffix': ' production'
         }
