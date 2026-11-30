@@ -5,9 +5,9 @@ landing.country_prompt,Select a country to launch the platform,Sélectionnez un 
 landing.country.madagascar,Madagascar,Madagascar,Madagáscar
 landing.country.mozambique,Mozambique,Mozambique,Moçambique
 landing.country.nigeria,Nigeria,Nigéria,Nigéria
-landing.country_desc.madagascar,Settlements analysis and cooling demand assessment.,Analyse des établissements et évaluation de la demande de refroidissement.,Análise de assentamentos e avaliação da demanda de resfriamento.
+landing.country_desc.madagascar,Settlements analysis and cooling potential assessment.,Analyse des établissements et évaluation du potentiel de refroidissement.,Análise de assentamentos e avaliação do potencial de resfriamento.
 landing.country_desc.mozambique,Settlements analysis and cooling potential assessment.,Analyse des établissements et évaluation du potentiel de refroidissement.,Análise de assentamentos e avaliação do potencial de resfriamento.
-landing.country_desc.nigeria,Settlements analysis and cooling demand assessment.,Analyse des établissements et évaluation de la demande de refroidissement.,Análise de assentamentos e avaliação da demanda de resfriamento.
+landing.country_desc.nigeria,Settlements analysis and cooling potential assessment.,Analyse des établissements et évaluation du potentiel de refroidissement.,Análise de assentamentos e avaliação do potencial de resfriamento.
 landing.button.launch,Launch,Lancer,Iniciar
 landing.github_link,Open source code on GitHub,Code source ouvert sur GitHub,Código fonte aberto no GitHub
 landing.methodology_link,Methodology,Méthodologie,Metodologia
@@ -45,12 +45,10 @@ analysis.section.population,Population & Demographics,Population et Démographie
 analysis.section.electrification,Electrification,Électrification,Eletrificação
 analysis.section.economic,"Economic, Livelihoods, and Risks","Économie, Moyens de Subsistance et Risques","Economia, Meios de Vida e Riscos"
 analysis.section.geography,Physical Geography & Climate,Géographie Physique et Climat,Geografia Física e Clima
-analysis.section.market,Market Accessibility,Accessibilité aux Marchés,Acessibilidade ao Mercado
-analysis.section.ag_demand,Agricultural Cooling Demand,Demande en Refroidissement Agricole,Demanda de Resfriamento Agrícola
-analysis.section.ag_potential,Agricultural Cooling Potential,Potentiel de Refroidissement Agricole,Potencial de Resfriamento Agrícola
+analysis.section.market,Market Connectivity,Connectivité aux Marchés,Conectividade ao Mercado
+analysis.section.ag_potential,Post-Harvest Cooling Potential Index (PHCPI),Indice de potentiel de refroidissement post-récolte (PHCPI),Índice de Potencial de Refrigeração Pós-Colheita (PHCPI)
 analysis.section.ag_production,Agriculture Production,Production Agricole,Produção Agrícola
-analysis.section.fish_demand,Fishing Cooling Demand,Demande en Refroidissement pour la Pêche,Demanda de Resfriamento Pesqueiro
-analysis.section.fish_potential,Fishing Cooling Potential,Potentiel de Refroidissement pour la Pêche,Potencial de Resfriamento Pesqueiro
+analysis.section.fish_potential,Fish Cooling Potential Index (FCPI),Indice de potentiel de refroidissement du poisson (FCPI),Índice de Potencial de Refrigeração de Pescado (FCPI)
 analysis.placeholder,Charts for {section} will appear here.,Les graphiques pour {section} apparaîtront ici.,Gráficos para {section} aparecerão aqui.
 table.data_button,Data,Données,Dados
 table.layer_label,LAYER:,COUCHE:,CAMADA:
@@ -85,7 +83,6 @@ analysis.placeholder.population,Charts for Population & Demographics will appear
 analysis.placeholder.electrification,Charts for Electrification will appear here.,Les graphiques pour Électrification apparaîtront ici.,Gráficos para Eletrificação aparecerão aqui.
 analysis.placeholder.economic,Charts for Economic/Risk factors will appear here.,Les graphiques pour Facteurs Économiques/Risques apparaîtront ici.,Gráficos para Fatores Econômicos/Risco aparecerão aqui.
 analysis.placeholder.geography,Charts for Geo/Climate will appear here.,Les graphiques pour Géo/Climat apparaîtront ici.,Gráficos para Geo/Clima aparecerão aqui.
-analysis.placeholder.market,Charts for Market Access will appear here.,Les graphiques pour Accessibilité aux Marchés apparaîtront ici.,Gráficos para Acesso ao Mercado aparecerão aqui.
 error.csv_read,Error reading CSV content.,Erreur de lecture du contenu CSV.,Erro ao ler conteúdo CSV.
 error.wkt_process,Error processing WKT: {error},Erreur de traitement WKT: {error},Erro ao processar WKT: {error}
 error.no_latlon,Error: CSV must contain lat/lon columns or a WKT geometry column.,Erreur: Le CSV doit contenir des colonnes lat/lon ou une colonne de géométrie WKT.,Erro: O CSV deve conter colunas lat/lon ou uma coluna de geometria WKT.
@@ -118,13 +115,11 @@ analysis.geography.avg_temp,Avg Temperature,Température moy.,Temperatura méd.
 analysis.geography.avg_precip,Avg Precipitation,Précipitation moy.,Précipitation méd.
 analysis.geography.avg_solar,Avg Solar PV,PV solaire moy.,PV solar méd.
 analysis.geography.climate_title,Climate Class Distribution,Distribution des classes climatiques,Distribuição de classes climáticas
-analysis.geography.cooling_solar_title,Cooling Demand vs Solar PV (bubble = population),Demande froid vs PV solaire (bulle = population),Demanda de frio vs PV solar (bolha = população)
 analysis.geography.cooling_potential_solar_title,Cooling Potential vs Solar PV (bubble = population),Potentiel froid vs PV solaire (bulle = population),Potencial de frio vs PV solar (bolha = população)
 analysis.market.avg_cities,Avg Time to Cities,Temps villes moy.,Tempo p/ cidades méd.
 analysis.market.avg_airports,Avg Time to Airports,Temps aéroports moy.,Tempo p/ aeroportos méd.
 analysis.market.avg_ports,Avg Time to Ports,Temps ports moy.,Tempo p/ portos méd.
-analysis.market.indices_title,Market Accessibility Indices (avg),Indices d'Accessibilité aux Marchés (moy.),Índices de Acessibilidade ao Mercado (méd.)
-analysis.market.scatter_title,Export vs National Accessibility (bubble = farming),Accessibilité Export vs Nationale (bulle = agriculture),Acessibilidade Export vs Nacional (bolha = agric.)
+analysis.market.indices_title,Market Connectivity Indices (avg),Indices de Connectivité aux Marchés (moy.),Índices de Conectividade ao Mercado (méd.)
 table.reset_filters,Reset Filters,Réinitialiser Filtres,Redefinir Filtros
 table.export,Export,Exporter,Exportar
 sidebar.back,Back to Countries,Retour aux Pays,Voltar aos Países
