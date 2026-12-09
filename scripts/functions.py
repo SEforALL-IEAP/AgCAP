@@ -22,7 +22,7 @@ from shapely.geometry import Point, mapping
 # --- Geospatial Imports (Raster) ---
 import rasterio
 import rasterio.mask
-from rasterio.windows import from_bounds
+from rasterio.windows import from_bounds, Window
 from rasterstats import gen_zonal_stats
 from rasterstats import zonal_stats
 
@@ -119,6 +119,16 @@ def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefi
         clip_bounds = working_gdf.total_bounds
         print('Calculating raster window and reading only relevant data...')
         window = from_bounds(*clip_bounds, transform=src.transform)
+        # Clip the window to the raster and round it to whole pixels. Without this, polygons that extend
+        # beyond the raster (e.g. RWI ends north of the northernmost settlements) give a window that starts
+        # outside the raster: the data read no longer match the affine and values are shifted by several pixels.
+        col0 = max(int(np.floor(window.col_off)), 0)
+        row0 = max(int(np.floor(window.row_off)), 0)
+        col1 = min(int(np.ceil(window.col_off + window.width)), src.width)
+        row1 = min(int(np.ceil(window.row_off + window.height)), src.height)
+        if col1 <= col0 or row1 <= row0:
+            raise ValueError('The polygons do not overlap the raster: ' + str(raster_path))
+        window = Window(col0, row0, col1 - col0, row1 - row0)
         data = src.read(1, window=window)
         new_affine = src.window_transform(window)
         print(f'Data array shape read: {data.shape}')
