@@ -98,10 +98,14 @@ def get_admin_name(clusters, admin, admin_col_name):
     print(datetime.now())
     return clusters
 
-def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None):
+def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None, all_touched=True):
     """
     Calculates zonal statistics against a large raster by pre-clipping the raster data 
     into a small NumPy array, preventing MemoryErrors.
+
+    all_touched=True counts every pixel the polygon touches: fine for means (small polygons get a value).
+    For sums over polygons that share borders (e.g. Voronoi influence areas) use all_touched=False,
+    so each pixel is assigned to the one polygon containing its centre and is not counted twice.
     """
     output_gdf = polygons_gdf.copy()
     if isinstance(stats, str):
@@ -134,7 +138,7 @@ def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefi
         print(f'Data array shape read: {data.shape}')
         
     print('Running zonal statistics on the clipped array...')
-    stats_generator = gen_zonal_stats(working_gdf, data, affine=new_affine, stats=stats, all_touched=True, nodata=raster_nodata)
+    stats_generator = gen_zonal_stats(working_gdf, data, affine=new_affine, stats=stats, all_touched=all_touched, nodata=raster_nodata)
     results = list(stats_generator)
     
     for stat in stats:
@@ -716,7 +720,7 @@ def process_categorical_raster(gdf, raster_input, prefix):
         categorical=True,
         prefix=prefix,
         geojson_out=False, 
-        all_touched=True,
+        all_touched=False,  # Voronoi polygons share borders: count each pixel once (pixel centre)
         #nodata=-128 # Optional: define if you know your nodata value
     )
 
