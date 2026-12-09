@@ -18,3 +18,12 @@ data/raw/**/*
 data/processed/archive
 scripts/dev_backups
 scripts/aux_scripts/table_to_markdown.ipynb
+# Local copies and run outputs not meant for GitHub
+data/raw_empty/
+data/processed/input_analyzed/to_FRAYM/
+# Run outputs (files already tracked stay tracked; publish a new reference run with git add -f)
+data/processed/**/*.gpkg
+data/processed/**/*.fgb
+data/processed/**/*.csv
+# Reference documents (PDFs) kept locally
+/*.pdf
