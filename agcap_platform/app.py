@@ -2949,7 +2949,7 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
         wealth_mean   = safe_mean(df.get('Relative Wealth Index'))
         food_mean_raw = safe_mean(df.get('Fraction of food-insecure people'))
         food_mean     = food_mean_raw * 100 if food_mean_raw is not None else None
-        conflict_sum  = safe_sum(df.get('Conflict fatalities nearby (last year)'))
+        conflict_sum  = safe_sum(df.get('Conflict fatalities nearby (last 2 years)'))
         cyclone_mean  = safe_mean(df.get('Cyclone hazard (1 in 100 years wind speed)'))
 
         economic_kpis = [
