@@ -103,11 +103,15 @@ def get_admin_name(clusters, admin, admin_col_name):
     print(datetime.now())
     return clusters
 
-def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None, tile_size_px=1000):
+def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None, tile_size_px=1000, all_touched=True):
     """
     Calculates zonal statistics against a large raster without loading it whole.
     Polygons are grouped into spatial tiles (~tile_size_px pixels per side) and, for each tile,
     only the raster window covering that tile's polygons is read into memory.
+
+    all_touched=True counts every pixel the polygon touches: fine for means (small polygons get a value).
+    For sums over polygons that share borders (e.g. Voronoi influence areas) use all_touched=False,
+    so each pixel is assigned to the one polygon containing its centre and is not counted twice.
     """
     output_gdf = polygons_gdf.copy()
     if isinstance(stats, str):
@@ -145,7 +149,7 @@ def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefi
                 continue  # Tile falls outside the raster: leave results empty (NaN)
             data = src.read(1, window=window)
             tile_results = gen_zonal_stats(working_gdf.geometry.iloc[idx], data, affine=src.window_transform(window),
-                                           stats=stats, all_touched=True, nodata=raster_nodata)
+                                           stats=stats, all_touched=all_touched, nodata=raster_nodata)
             for i, res in zip(idx, tile_results):
                 results[i] = res
 
@@ -721,7 +725,7 @@ def process_categorical_raster(gdf, raster_input, prefix):
         categorical=True,
         prefix=prefix,
         geojson_out=False, 
-        all_touched=True,
+        all_touched=False,  # Voronoi polygons share borders: count each pixel once (pixel centre)
         #nodata=-128 # Optional: define if you know your nodata value
     )
 
