@@ -98,7 +98,20 @@ def get_admin_name(clusters, admin, admin_col_name):
     print(datetime.now())
     return clusters
 
-def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None, all_touched=True):
+AREA_WEIGHT_SPLIT = 10  # sub-pixels per side used by area_weighted sums
+
+
+def _split_pixels(data, affine, nodata, k=AREA_WEIGHT_SPLIT):
+    """Split each pixel into k x k sub-pixels carrying 1/k^2 of its value (for area-weighted sums)."""
+    data = data.astype('float64')
+    if nodata is not None:
+        data[data == nodata] = 0
+    data[~np.isfinite(data)] = 0
+    data = np.repeat(np.repeat(data, k, axis=0), k, axis=1) / (k * k)
+    return data, affine * affine.scale(1 / k)
+
+
+def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None, all_touched=True, area_weighted=False):
     """
     Calculates zonal statistics against a large raster by pre-clipping the raster data 
     into a small NumPy array, preventing MemoryErrors.
@@ -106,6 +119,9 @@ def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefi
     all_touched=True counts every pixel the polygon touches: fine for means (small polygons get a value).
     For sums over polygons that share borders (e.g. Voronoi influence areas) use all_touched=False,
     so each pixel is assigned to the one polygon containing its centre and is not counted twice.
+    area_weighted=True (sums only): each pixel is split into 10x10 sub-pixels carrying 1/100 of its value,
+    so a pixel larger than the polygons (e.g. SPAM, ~9 km) is shared between them by area instead of
+    going whole to the one polygon that contains its centre.
     """
     output_gdf = polygons_gdf.copy()
     if isinstance(stats, str):
@@ -136,6 +152,11 @@ def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefi
         data = src.read(1, window=window)
         new_affine = src.window_transform(window)
         print(f'Data array shape read: {data.shape}')
+        if area_weighted:
+            if stats != ['sum']:
+                raise ValueError('area_weighted works for sums only')
+            data, new_affine = _split_pixels(data, new_affine, raster_nodata)
+            all_touched = False
         
     print('Running zonal statistics on the clipped array...')
     stats_generator = gen_zonal_stats(working_gdf, data, affine=new_affine, stats=stats, all_touched=all_touched, nodata=raster_nodata)
