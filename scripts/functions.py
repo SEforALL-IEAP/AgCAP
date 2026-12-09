@@ -22,7 +22,7 @@ from shapely.geometry import Point, mapping
 # --- Geospatial Imports (Raster) ---
 import rasterio
 import rasterio.mask
-from rasterio.windows import from_bounds
+from rasterio.windows import from_bounds, Window
 from rasterstats import gen_zonal_stats
 from rasterstats import zonal_stats
 
@@ -98,10 +98,14 @@ def get_admin_name(clusters, admin, admin_col_name):
     print(datetime.now())
     return clusters
 
-def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None):
+def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None, all_touched=True):
     """
     Calculates zonal statistics against a large raster by pre-clipping the raster data 
     into a small NumPy array, preventing MemoryErrors.
+
+    all_touched=True counts every pixel the polygon touches: fine for means (small polygons get a value).
+    For sums over polygons that share borders (e.g. Voronoi influence areas) use all_touched=False,
+    so each pixel is assigned to the one polygon containing its centre and is not counted twice.
     """
     output_gdf = polygons_gdf.copy()
     if isinstance(stats, str):
@@ -117,15 +121,24 @@ def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefi
             working_gdf = polygons_gdf.copy()
             
         clip_bounds = working_gdf.total_bounds
-        left, bottom, right, top = clip_bounds
         print('Calculating raster window and reading only relevant data...')
         window = from_bounds(*clip_bounds, transform=src.transform)
+        # Clip the window to the raster and round it to whole pixels. Without this, polygons that extend
+        # beyond the raster give a window that starts outside it: the data read no longer match the affine
+        # and values are shifted by several pixels.
+        col0 = max(int(np.floor(window.col_off)), 0)
+        row0 = max(int(np.floor(window.row_off)), 0)
+        col1 = min(int(np.ceil(window.col_off + window.width)), src.width)
+        row1 = min(int(np.ceil(window.row_off + window.height)), src.height)
+        if col1 <= col0 or row1 <= row0:
+            raise ValueError('The polygons do not overlap the raster: ' + str(raster_path))
+        window = Window(col0, row0, col1 - col0, row1 - row0)
         data = src.read(1, window=window)
         new_affine = src.window_transform(window)
         print(f'Data array shape read: {data.shape}')
         
     print('Running zonal statistics on the clipped array...')
-    stats_generator = gen_zonal_stats(working_gdf, data, affine=new_affine, stats=stats, all_touched=True, nodata=raster_nodata)
+    stats_generator = gen_zonal_stats(working_gdf, data, affine=new_affine, stats=stats, all_touched=all_touched, nodata=raster_nodata)
     results = list(stats_generator)
     
     for stat in stats:
@@ -708,7 +721,7 @@ def process_categorical_raster(gdf, raster_input, prefix):
         categorical=True,
         prefix=prefix,
         geojson_out=False, 
-        all_touched=True,
+        all_touched=False,  # Voronoi polygons share borders: count each pixel once (pixel centre)
         #nodata=-128 # Optional: define if you know your nodata value
     )
 
