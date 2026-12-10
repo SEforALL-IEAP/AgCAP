@@ -33,10 +33,14 @@ from plotly.subplots import make_subplots
 # --- Global Configurations ---
 warnings.filterwarnings('ignore')
 
-# Initialize hidden Tkinter root for file dialogs (only happens once now)
-root = tk.Tk()
-root.withdraw()
-root.attributes('-topmost', True)
+# Initialize hidden Tkinter root for file dialogs, only when a display is available
+import os
+if os.environ.get('DISPLAY') or os.name == 'nt':  # nt = Windows
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes('-topmost', True)
+else:
+    root = None  # No display (VM/server)
 
 
 # --- FUNCTIONS ---
