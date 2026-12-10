@@ -103,20 +103,7 @@ def get_admin_name(clusters, admin, admin_col_name):
     print(datetime.now())
     return clusters
 
-AREA_WEIGHT_SPLIT = 10  # sub-pixels per side used by area_weighted sums
-
-
-def _split_pixels(data, affine, nodata, k=AREA_WEIGHT_SPLIT):
-    """Split each pixel into k x k sub-pixels carrying 1/k^2 of its value (for area-weighted sums)."""
-    data = data.astype('float64')
-    if nodata is not None:
-        data[data == nodata] = 0
-    data[~np.isfinite(data)] = 0
-    data = np.repeat(np.repeat(data, k, axis=0), k, axis=1) / (k * k)
-    return data, affine * affine.scale(1 / k)
-
-
-def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None, tile_size_px=1000, all_touched=True, area_weighted=False):
+def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefix=None, fill_na=None, tile_size_px=1000, all_touched=True):
     """
     Calculates zonal statistics against a large raster without loading it whole.
     Polygons are grouped into spatial tiles (~tile_size_px pixels per side) and, for each tile,
@@ -125,17 +112,10 @@ def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefi
     all_touched=True counts every pixel the polygon touches: fine for means (small polygons get a value).
     For sums over polygons that share borders (e.g. Voronoi influence areas) use all_touched=False,
     so each pixel is assigned to the one polygon containing its centre and is not counted twice.
-    area_weighted=True (sums only): each pixel is split into 10x10 sub-pixels carrying 1/100 of its value,
-    so a pixel larger than the polygons (e.g. SPAM, ~9 km) is shared between them by area instead of
-    going whole to the one polygon that contains its centre.
     """
     output_gdf = polygons_gdf.copy()
     if isinstance(stats, str):
         stats = [stats]
-    if area_weighted:
-        if stats != ['sum']:
-            raise ValueError('area_weighted works for sums only')
-        all_touched = False
 
     with rasterio.open(raster_path) as src:
         raster_crs = src.crs
@@ -168,10 +148,7 @@ def run_zonal_stats_clipped(polygons_gdf, raster_path, stats=['mean'], col_prefi
             except rasterio.errors.WindowError:
                 continue  # Tile falls outside the raster: leave results empty (NaN)
             data = src.read(1, window=window)
-            affine = src.window_transform(window)
-            if area_weighted:
-                data, affine = _split_pixels(data, affine, raster_nodata)
-            tile_results = gen_zonal_stats(working_gdf.geometry.iloc[idx], data, affine=affine,
+            tile_results = gen_zonal_stats(working_gdf.geometry.iloc[idx], data, affine=src.window_transform(window),
                                            stats=stats, all_touched=all_touched, nodata=raster_nodata)
             for i, res in zip(idx, tile_results):
                 results[i] = res
