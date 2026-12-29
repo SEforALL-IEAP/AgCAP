@@ -91,6 +91,9 @@ error.geo_read,Error reading geo file: {error},Erreur de lecture du fichier géo
 error.generic,Error: {error},Erreur: {error},Erro: {error}
 layer.default_name,Settlements,Établissements,Assentamentos
 legend.no_data,No Data,Pas de données,Sem dados
+legend.more_categories,+{n} more,+{n} autres,+{n} outras
+legend.colors_repeat,Colors repeat: hover over a point to see its value,Les couleurs se répètent : survolez un point pour voir sa valeur,As cores repetem-se: passe o rato sobre um ponto para ver o valor
+legend.click_hint,Click: show only this (click again: show all). Shift+click: add or remove.,Clic : afficher seulement cette valeur (nouveau clic : tout afficher). Maj+clic : ajouter ou retirer.,Clique: mostrar só este valor (clicar de novo: mostrar tudo). Shift+clique: adicionar ou remover.
 analysis.total_settlements,Number of settlements (clusters with >100 buildings): {value},Nombre d'établissements (avec plus de 100 bâtiments): {value},Número de assentamentos (com mais de 100 edifícios): {value}
 analysis.total_population,Total population in settlements: {value},Population totale dans les établissements: {value},População total nos assentamentos: {value}
 table.notes,Notes,Notes,Notas
