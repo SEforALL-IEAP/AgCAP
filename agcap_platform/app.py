@@ -30,6 +30,7 @@ if str(scripts_dir) not in sys.path:
 from translation_loader import t, get_column_translation, get_spider_label_patterns, COLUMN_TRANSLATIONS, load_column_translations, normalize_legacy_columns
 from basemap_switcher import basemap_switcher, register_basemap_callbacks
 from filter_utils import MISSING, missing_mask, filter_mask, apply_filters
+from category_colors import PALETTE, MISSING_COLOR, NEUTRAL_COLOR, category_colors
 
 # --- COUNTRY CONFIGURATION ---
 # Modify these parameters for each country deployment
@@ -2014,6 +2015,7 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                         ],
                         css=[{'selector': '.dash-tooltip', 'rule': 'max-width: 320px; white-space: normal; font-size: 11px;'}],
                     ),
+                    dcc.Store(id='legend-click'),
                     dcc.Store(id='table-edits-store', data={})
                 ])
             ])
@@ -2098,6 +2100,7 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                 data_dict = dff.to_dict('split')
                 data_dict['name'] = layer['name']
                 data_dict['layer_type'] = layer.get('layer_type', 'point')
+                data_dict['numeric_columns'] = layer.get('numeric_columns', [])
                 # For polygon layers, include GeoJSON geometry
                 if layer.get('layer_type') == 'polygon':
                     geojson = user_data.get('geojson', {}).get(lid)
@@ -4138,7 +4141,8 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                 )
 
                 # Hidden single-color placeholder (needed so ALL pattern callbacks don't miss this layer)
-                _scale_display = 'none' if layer.get('color_mode', 'single') == 'single' else None
+                _scale_display = 'none' if (layer.get('color_mode', 'single') == 'single'
+                                            or layer.get('color_column') not in layer.get('numeric_columns', [])) else None
                 poly_secondary = html.Div([
                     dbc.Input(id={'type': 'layer-single-color', 'index': lid}, type='color',
                               value=layer.get('single_color_hex', '#3498db'),
@@ -4186,11 +4190,13 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                 ], style={'backgroundColor':'#34495e','padding':'2px 5px','borderRadius':'4px'})
 
             else:
-                # --- POINT CARD (existing logic unchanged) ---
+                # --- POINT CARD ---
+                numeric_cols = layer.get('numeric_columns', [])
+                text_cols = [c for c in layer.get('columns', []) if c not in numeric_cols and c not in ('ID', 'row_uuid', 'orig_uuid')]
                 dropdown = dcc.Dropdown(
                     id={'type': 'layer-color-col', 'index': lid},
                     options=[{'label': get_column_translation(c, lang, COUNTRY_CODE), 'value': c}
-                             for c in layer.get('numeric_columns', [])] + [{'label': t('layer_settings.single_color', lang), 'value': 'Single Color'}],
+                             for c in numeric_cols + text_cols] + [{'label': t('layer_settings.single_color', lang), 'value': 'Single Color'}],
                     value=layer.get('color_column'),
                     clearable=False,
                     style={'color':'#333','fontSize':'11px','width':'100%','marginTop':'0px'}
@@ -4201,6 +4207,8 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                         dbc.Input(id={'type': 'layer-single-color', 'index': lid}, type='color',
                                   value=layer.get('single_color_hex', '#FBB800'), style=color_input_style)
                     ], style={'marginTop':'5px','display':'flex','alignItems':'center'})
+                elif layer.get('color_column') in text_cols:
+                    secondary = None  # text columns have fixed colors, no scale to choose
                 else:
                     secondary = html.Div([
                         html.Label(t('layer_settings.scale', lang), style=lbl_sm),
@@ -4375,11 +4383,12 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
         State({'type': 'categorical-dropdown', 'column': ALL}, 'id'),
         Input('filter-na-store', 'data'),
         Input('table-layer-dropdown', 'value'),
+        Input('table-edits-store', 'data'),
         State('user-session-id', 'data'),
         State('column-dropdown', 'value'),
         State('filter-log-scale-store', 'data')
     )
-    def update_legend_only(trigger, sizes, opacities, color_cols, color_scales, single_colors, slider_vals, slider_ids, cat_vals, cat_ids, na_store, active_table_layer, session_id, selected_columns, clip_cols):
+    def update_legend_only(trigger, sizes, opacities, color_cols, color_scales, single_colors, slider_vals, slider_ids, cat_vals, cat_ids, na_store, active_table_layer, edits, session_id, selected_columns, clip_cols):
         # NOTE: This callback now ONLY handles the Legend. The Map is updated Client-Side.
 
         if not session_id: return [], {'display': 'none'}, {}
@@ -4396,6 +4405,35 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
         if not visible_layers: return [], {'display': 'none'}, {}
 
         clip_cols = clip_cols or {}
+
+        def category_legend(full, shown, column=None, selected=(), max_items=40):
+            """
+            One line per category present in the shown rows, most frequent first, with its count.
+            With a column, the lines can be clicked to filter it; categories not selected are dimmed.
+            """
+            colors = category_colors(full)
+            missing = missing_mask(shown)
+            counts = shown[~missing].astype(str).value_counts()
+            rows = [(f'{v} [{counts[v]:,}]', c, v) for v, c in colors.items() if v in counts.index]
+            n_rows = len(rows)
+            rows = [r for i, r in enumerate(rows) if i < max_items or r[2] in selected]
+            n_more = n_rows - len(rows)
+            if missing.any():
+                rows.append((t('filters.missing_option', lang, n=f'{int(missing.sum()):,}'), MISSING_COLOR, MISSING))
+            items = [html.Div([
+                html.Div(className="legend-marker", style={'backgroundColor': c, 'width': '9px', 'height': '9px'}),
+                html.Div(label, className="legend-label", style={'maxWidth': 'none'})
+            ], className="legend-item legend-cat" if column else "legend-item",
+               title=f"{label}\n{t('legend.click_hint', lang)}" if column else label,
+               style={'marginBottom': '3px', 'fontSize': '10px', 'opacity': 0.35 if selected and v not in selected else 1,
+                      **({'cursor': 'pointer', 'userSelect': 'none'} if column else {})},
+               **({'data-column': column, 'data-value': v} if column else {})) for label, c, v in rows]
+            notes = []
+            if n_more > 0:
+                notes.append(t('legend.more_categories', lang, n=f'{n_more:,}'))
+            if sum(c != NEUTRAL_COLOR for c in colors.values()) > len(PALETTE):
+                notes.append(t('legend.colors_repeat', lang))
+            return items + [html.Div(n, style={'fontSize': '9px', 'fontStyle': 'italic', 'color': '#bdc3c7'}) for n in notes]
 
         # Compute cross-filtered histogram data for each selected filter column
         hist_data = {}
@@ -4470,11 +4508,7 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                                 html.Span(f"{mx:.1f}", style={'fontSize':'9px','marginLeft':'3px'})
                             ], style={'display':'flex','alignItems':'center'})
                         else:
-                            n_cats = dff[col].nunique()
-                            range_label = html.Div([
-                                html.Span(f"{n_cats} categories", style={'fontSize':'9px','marginRight':'3px'}),
-                                html.Div(className="legend-gradient-bar", style={'background': grad_css}),
-                            ], style={'display':'flex','alignItems':'center'})
+                            range_label = html.Div(category_legend(user_data['layers'][layer['id']][col], dff[col]))
                         legend_items.append(html.Div([
                             html.Div(f"{layer_display_name} ({col_display_name})", style={'fontWeight':'bold','fontSize':'10px','marginBottom':'2px'}),
                             range_label
@@ -4494,7 +4528,18 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                     col = layer['color_column']
                     col_display_name = get_column_translation(col, lang, COUNTRY_CODE)
                     scale_name = layer.get('color_scale', 'Portland')
-                    if col in dff.columns and not dff.empty:
+                    full = user_data['layers'][layer['id']]
+                    if col in full.columns and not pd.api.types.is_numeric_dtype(full[col]):
+                        # Categories filtered out with this same column stay in the legend (dimmed), to click them back on
+                        is_primary = layer.get('is_primary', False)
+                        in_legend = (filter_mask(full, slider_vals, slider_ids, cat_vals, cat_ids, na_store, exclude_col=col)
+                                     if is_primary else full.index)
+                        selected = next((v for v, i in zip(cat_vals or [], cat_ids or []) if i['column'] == col and v), []) if is_primary else []
+                        legend_items.append(html.Div([
+                            html.Div(f"{layer_display_name} ({col_display_name})", style={'fontWeight':'bold', 'fontSize':'10px', 'marginBottom':'4px'}),
+                            *category_legend(full[col], full.loc[in_legend, col], col if is_primary else None, selected)
+                        ], style={'marginBottom': '8px'}))
+                    elif col in dff.columns and not dff.empty:
                         grad_css = SCALE_MAPPINGS.get(scale_name, 'linear-gradient(to right, #ccc, #333)')
                         mn, mx = dff[col].min(), dff[col].max()
                         legend_items.append(html.Div([
@@ -4509,6 +4554,38 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                         legend_items.append(html.Div(f"{layer_display_name} ({t('legend.no_data', lang)})", className="legend-item"))
 
         return legend_items, legend_style, hist_data
+
+    # --- CLIENTSIDE: LEGEND CLICK sets the filter of that column (adds its filter card if needed) ---
+    # Click: only this category (again: all). Shift+click: add or remove it.
+    app.clientside_callback(
+        """
+        function(click, columns, ids, values) {
+            const no = window.dash_clientside.no_update;
+            const keep = ids.map(() => no);
+            if (!click) return [no, no, keep];
+            const i = ids.findIndex(id => id.column === click.column);
+            const current = i > -1 ? (values[i] || []) : [];
+            const isOn = current.includes(click.value);
+            let next;
+            if (click.shift) next = isOn ? current.filter(v => v !== click.value) : current.concat([click.value]);
+            else next = (isOn && current.length === 1) ? [] : [click.value];
+            if (i > -1) {
+                keep[i] = next;
+                return [no, no, keep];
+            }
+            if ((columns || []).includes(click.column)) return [no, no, keep];  // filter card still loading
+            return [(columns || []).concat([click.column]), {[click.column]: {type: 'categorical', value: next}}, keep];
+        }
+        """,
+        Output('column-dropdown', 'value', allow_duplicate=True),
+        Output('pending-filter-values', 'data', allow_duplicate=True),
+        Output({'type': 'categorical-dropdown', 'column': ALL}, 'value'),
+        Input('legend-click', 'data'),
+        State('column-dropdown', 'value'),
+        State({'type': 'categorical-dropdown', 'column': ALL}, 'id'),
+        State({'type': 'categorical-dropdown', 'column': ALL}, 'value'),
+        prevent_initial_call=True
+    )
 
     @app.callback(
         [Output('histograms-container', 'children'),
@@ -4685,43 +4762,27 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                 return parseFloat(v.toPrecision(3)).toString();
             }
 
-            function parseNum(s) {
-                if (s === null || s === undefined || s === '') return null;
-                if (typeof s === 'number') return s;
-                s = String(s).trim().replace(/,/g, '');
-                var m = s.match(/^(-?[\\d.]+)\\s*([kKmM]?)$/);
-                if (!m) return null;
-                var n = parseFloat(m[1]);
-                if (m[2].toLowerCase() === 'k') n *= 1e3;
-                if (m[2].toLowerCase() === 'm') n *= 1e6;
-                return isNaN(n) ? null : n;
-            }
-
             // 1. If slider changed, update text inputs
             if (trigger_id.includes('histogram-slider')) {
                 return [window.dash_clientside.no_update, fmtNum(slider_val[0]), fmtNum(slider_val[1])];
             }
 
-            // 2. If text inputs changed, update slider
-            var mn = parseNum(min_input_val);
-            var mx = parseNum(max_input_val);
-            if (mn === null) mn = range_min;
-            if (mx === null) mx = range_max;
-
-            // Clamp values to the allowed range
-            mn = Math.max(range_min, mn);
-            mx = Math.min(range_max, mx);
-
-            // Prevent min > max
-            if (mn > mx) {
-                if (trigger_id.includes('min-input')) {
-                    mn = mx;
-                } else {
-                    mx = mn;
-                }
+            // 2. If a text input changed, update that end of the slider and write back the value
+            //    that was understood. The other end keeps its exact value (its text is rounded).
+            const i = trigger_id.includes('min-input') ? 0 : 1;
+            const text = [min_input_val, max_input_val][i];
+            const typed = window.agcapParseNumber(text);
+            const range = slider_val.slice();
+            if (text === null || text === undefined || String(text).trim() === '') {
+                range[i] = [range_min, range_max][i];
+            } else if (typed !== null) {
+                // Stay within the allowed range and never let min > max
+                range[i] = i === 0 ? Math.min(Math.max(typed, range_min), range[1])
+                                   : Math.max(Math.min(typed, range_max), range[0]);
             }
-
-            return [[mn, mx], window.dash_clientside.no_update, window.dash_clientside.no_update];
+            const shown = [window.dash_clientside.no_update, window.dash_clientside.no_update];
+            shown[i] = range[i] === typed ? String(typed) : fmtNum(range[i]);
+            return [range, shown[0], shown[1]];
         }
         """,
         Output({'type': 'histogram-slider', 'column': MATCH}, 'value'),
@@ -5184,7 +5245,6 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                 }
                 return stops[stops.length-1][1];
             }
-            const CAT_PALETTE = ['#583CA5','#e74c3c','#2ecc71','#3498db','#9b59b6','#f1c40f','#e67e22','#1abc9c','#e91e63','#00bcd4','#ff5722','#607d8b'];
 
             orderedLayerIDs.forEach(lid => {
                 if (!visibleSet.has(lid)) return;
@@ -5231,7 +5291,7 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
 
                             // Detect numeric vs categorical
                             const vals = rows.map(r => r[cIdx2]).filter(v => v !== null && v !== '');
-                            const isNumeric = vals.length > 0 && vals.every(v => !isNaN(Number(v)));
+                            const isNumeric = (layerObj.numeric_columns || []).includes(colorCol);
 
                             if (isNumeric) {
                                 const nums = vals.map(Number);
@@ -5264,25 +5324,19 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                             } else {
                                 // Categorical: assign each unique value a color from the selected scale
                                 // evenly spaced across 0→1, so hundreds of categories get distinct shades
-                                const uniqueVals = [...new Set(vals.map(String))];
-                                const nCats = uniqueVals.length;
-                                const catIndex = {};
-                                uniqueVals.forEach((v, i) => { catIndex[v] = i; });
-                                // Group features by category value
+                                const catColor = window.agcapCategories.colorFor(rows, cIdx2);
                                 const catBuckets = {};
                                 geojson.features.forEach(f => {
                                     const uuid = String(f.properties && (f.properties.row_uuid || f.properties.index) || '');
-                                    const rawVal = String(uuidToVal[uuid] !== undefined ? uuidToVal[uuid] : '');
-                                    if (catIndex[rawVal] === undefined) return;
-                                    if (!catBuckets[rawVal]) catBuckets[rawVal] = [];
-                                    catBuckets[rawVal].push(f);
+                                    if (!(uuid in uuidToVal)) return;
+                                    const color = catColor(uuidToVal[uuid]);
+                                    if (!catBuckets[color]) catBuckets[color] = [];
+                                    catBuckets[color].push(f);
                                 });
-                                Object.keys(catBuckets).forEach(catVal => {
-                                    const norm = nCats > 1 ? catIndex[catVal] / (nCats - 1) : 0.5;
-                                    const color = scaleColor(norm, colorScale);
+                                Object.keys(catBuckets).forEach(color => {
                                     polygonMapboxLayers.push({
                                         sourcetype: 'geojson',
-                                        source: { type: 'FeatureCollection', features: catBuckets[catVal] },
+                                        source: { type: 'FeatureCollection', features: catBuckets[color] },
                                         type: 'fill', color: color, opacity: fillOpacity, below: 'traces'
                                     });
                                 });
@@ -5403,6 +5457,10 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                 const cIdx = colIdx[colorCol];
                 const useColormap = (colorCol && colorCol !== 'Single Color' && cIdx !== undefined);
 
+                // Text columns: one color per category (shared rules: assets/agcap_categories.js)
+                const catColor = (useColormap && !(layerObj.numeric_columns || []).includes(colorCol))
+                    ? window.agcapCategories.colorFor(rawData, cIdx) : null;
+
                 const latIdx = colIdx['lat'];
                 const lonIdx = colIdx['lon'];
                 const idIdx = colIdx['ID'] !== undefined ? colIdx['ID'] : 0; 
@@ -5432,7 +5490,7 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                         if (useColormap) markerColorArr.push(row[cIdx]); 
 
                         let hText = "";
-                        const safeVal = (useColormap && row[cIdx] != null) ? row[cIdx] : "N/A";
+                        const safeVal = (useColormap && !window.agcapFilters.isMissing(row[cIdx])) ? row[cIdx] : "N/A";
 
                         // Helper function to translate column names
                         const translateCol = (col) => (column_translations && column_translations[col]) ? column_translations[col] : col;
@@ -5484,7 +5542,8 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                         size: renderedSize, // <--- Using dynamic size
                         opacity: opacity,
                         color: finalColor,
-                        colorscale: colorScale
+                        colorscale: colorScale,
+                        ...(catColor ? window.agcapCategories.marker(markerColorArr.map(catColor)) : {})
                     },
                     text: hoverTexts, 
                     customdata: customdata,
@@ -5708,11 +5767,9 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
                             ),
                             dcc.Input(
                                 id={'type': 'weight-input', 'index': i},
-                                type='number',
+                                type='text',
+                                inputMode='decimal',
                                 value=equal_weight,
-                                min=0,
-                                max=100,
-                                step=0.01,
                                 style={'width':'65px', 'fontSize':'10px', 'padding':'2px 4px', 'textAlign':'center',
                                        'backgroundColor':'#333', 'color':'#ecf0f1', 'border':'1px solid #555', 'borderRadius':'3px'}
                             ),
@@ -5754,7 +5811,7 @@ def agcap_explorer(settles_gdf, default_column, figure_title, lang='en', url_bas
             if (triggered.includes('weight-slider')) {
                 return [window.dash_clientside.no_update, slider_values.map(v => Math.round(v * 100) / 100)];
             } else if (triggered.includes('weight-input')) {
-                return [input_values.map(v => parseFloat(v) || 0), window.dash_clientside.no_update];
+                return [input_values.map(v => Math.min(100, Math.max(0, window.agcapParseNumber(v) || 0))), window.dash_clientside.no_update];
             }
 
             return [slider_values, input_values];
